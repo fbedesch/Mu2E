@@ -14,4 +14,7 @@ gROOT->ProcessLine(".L code/PlotFitData.C+");
 gROOT->ProcessLine(".L code/PrintAll.C+");
 gROOT->ProcessLine(".L code/LaserView.C+");
 gROOT->ProcessLine(".L code/BundleView.C+");
+gROOT->ProcessLine(".L code/MakeTemp.C+");
+gROOT->ProcessLine(".L code/MakeDiodeTemp.C+");
+gROOT->ProcessLine(".L code/DiodeFit.C+");
 }

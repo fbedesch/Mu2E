@@ -111,6 +111,7 @@ public:
         Int_t GetSubRun() { return fSubrun;};
         Int_t GetNevt() { return fNevt;};;
         Int_t GetDtcID() { return fDtcID;};
+        Int_t GetDtcID(Int_t nh);
         Long64_t GetCurrentDTCEventWindow() {return fCurrentDTCEventWindow;};
         Int_t GetNhits() { return fNhits;};
         Int_t GetBoardID(Int_t nh);  // boardID[nhits]

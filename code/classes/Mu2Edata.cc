@@ -215,6 +215,34 @@ void Mu2Edata::BaselineCalc(Int_t nh, Double_t &mBase, Double_t &sBase)
 }
 //
 // Accessors for input arrays
+Int_t Mu2Edata::GetDtcID(Int_t nh){
+    if(nh<0 ||nh>fMaxHit){
+        std::cerr<<"Error index out of limits!"<<std::endl;
+        return -1;
+    }
+    //
+    Int_t iDtc = fDtcIDarr[nh];
+    //
+    // Corrections to deal with misassignment on DTC 122/123
+    const Int_t nB = 6;
+    Int_t Board122[nB] = {75,76,77,155,156,157};
+    Int_t Board123[nB] = {72,73,74,152,153,154};
+    if(iDtc == 122){
+        Int_t nBoard = fBoardID[nh];
+        Bool_t B122 = kFALSE;
+        Bool_t B123 = kFALSE;
+        for(Int_t i=0; i<nB; i++){
+            if(nBoard == Board122[i])B122 = kTRUE;
+            if(nBoard == Board123[i])B123 = kTRUE;
+        }
+        if(B122)iDtc = 122;
+        else if(B123) iDtc = 123;
+        else std::cout<<"Mu2Edata::GetDtcID: Error! Mismatch in DTC122 board assignment."<<std::endl;
+    }
+    //
+    return iDtc;
+}
+//
 Int_t Mu2Edata::GetBoardID(Int_t nh){
     if(nh<0 ||nh>fMaxHit){
         std::cerr<<"Error index out of limits!"<<std::endl;

@@ -71,6 +71,19 @@ void LaserConf::BookGenPlots()
     fh_nHitLevt = new TH1D("fh_nHitLevt","Number of hits vs. laser event number",10000,0.5,10000.5);
     fh_PevtLevt = new TH1D("fh_PevtLevt","Processed event number vs Laser event number",10000,0.5,10000.5);
     fh_nEvtPevt = new TH1D("fh_nEvtPevt","Stored event number vs Processed event number",10000,0.5,100000.5);
+    //
+    fh_B00t = new TH1D("fh_B00t","TimeTot distribution of board 00",100,70.,160.);
+    fh_B01t = new TH1D("fh_B01t","TimeTot distribution of board 01",100,70.,160.);
+    fh_B03t = new TH1D("fh_B03t","TimeTot distribution of board 03",100,70.,160.);
+    fh_B04t = new TH1D("fh_B04t","TimeTot distribution of board 04",100,100.,200.);
+    fh_B05t = new TH1D("fh_B05t","TimeTot distribution of board 05",100,100.,200.);
+    fh_B06t = new TH1D("fh_B06t","TimeTot distribution of board 06",100,25.,125.);
+    fh_B24t = new TH1D("fh_B24t","TimeTot distribution of board 24",100,70.,160.);
+    fh_B25t = new TH1D("fh_B25t","TimeTot distribution of board 25",100,70.,160.);
+    fh_B40t = new TH1D("fh_B40t","TimeTot distribution of board 40",100,-70.,30.);
+    fh_B41t = new TH1D("fh_B41t","TimeTot distribution of board 41",100,-70.,30.);
+    fh_B64t = new TH1D("fh_B64t","TimeTot distribution of board 64",100,-70.,30.);
+    fh_B65t = new TH1D("fh_B65t","TimeTot distribution of board 65",100,-70.,30.);
 }
 //
 // Book PIN and diode plots
@@ -303,6 +316,7 @@ void::LaserConf::GetMeans()
     //
     //
     // Initialize arrays
+    // Channel peaks
     for(Int_t ib=0; ib<fNboard; ib++){
         for(Int_t ic=0; ic<fNchann; ic++){
             fBoardChToMean  [ib][ic] = 0.0;     // Peak mean  associated to board/channel
@@ -322,7 +336,19 @@ void::LaserConf::GetMeans()
             }
         }
     }
-    //
+    // Board time offsets
+    for(Int_t ib=0; ib<fNboard; ib++){
+        fBoardTimeM[ib] = 0.0;
+        fBoardTimeS[ib] = 0.0;
+        fBoardNum  [ib] = 0.0;
+        fBoardToDTC[ib] = -1;
+    }
+    // DCT time offsets
+    for(Int_t idtc=0; idtc<fNdtc; idtc++){
+        fDtcTimeM[idtc] = 0.0;
+        fDtcTimeS[idtc] = 0.0;
+        fDtcNum  [idtc] = 0.0;
+    }
     // Main event loop
     //
     TTree *tree = fdata->GetTree();
@@ -349,12 +375,61 @@ void::LaserConf::GetMeans()
         if(Nhits>fMinHits){      // Laser event
             LaserEvt++;         // Laser event number
             Double_t meanD = 0.0;                        // Initialize mean of box PINs
-            Int_t NdR = GetPINref(Nhits, meanD);
+            Double_t meanT = 0.0;                        // Initialize mean time of box PINs
+            Int_t NdR = GetPINref(Nhits, meanD, meanT);
             fh_nSel ->Fill((Double_t)fnSel);
             if(fnSel > fMinHits){
                 for(Int_t k=0; k<Nhits; k++){      // Scan hits
                     Int_t nBoard  = fdata->GetBoardID(k);    // Get board
                     Int_t nChann  = fdata->GetChanID(k);     // Get Channel
+                    Int_t time = fdata->GetTimetot(k);       // Get timetot
+                    Double_t tDiff = (Double_t) (time-meanT);
+                    Int_t iDTC    = fdata->GetDtcID(k)-100;  // Get Dtc Nr-100
+                    fBoardToDTC[nBoard] = iDTC+100;          // Store board/DTC relation
+                    //
+                    // Calibrate time differences
+                    Bool_t Selection = (nBoard != 160 && TMath::Abs(tDiff)<200.);// Ignore laser box and protect from cosmics
+                    Selection = Selection && !isCAPHRI(nBoard,nChann);          // Ignore LYSO channels
+                    Selection = Selection && (GetDiode(nBoard,nChann) == -1);   // ignore diode channels
+                    if(Selection){
+                        //
+                        // Plot large sigmas
+                        if(nBoard ==  0)fh_B00t->Fill(tDiff);
+                        if(nBoard ==  1)fh_B01t->Fill(tDiff);
+                        if(nBoard ==  3)fh_B03t->Fill(tDiff);
+                        if(nBoard ==  4)fh_B04t->Fill(tDiff);
+                        if(nBoard ==  5)fh_B05t->Fill(tDiff);
+                        if(nBoard ==  6)fh_B06t->Fill(tDiff);
+                        if(nBoard == 24)fh_B24t->Fill(tDiff);
+                        if(nBoard == 25)fh_B25t->Fill(tDiff);
+                        if(nBoard == 40)fh_B40t->Fill(tDiff);
+                        if(nBoard == 41)fh_B41t->Fill(tDiff);
+                        if(nBoard == 64)fh_B64t->Fill(tDiff);
+                        if(nBoard == 65)fh_B65t->Fill(tDiff);
+                        //
+                        // Board calibration
+                        fBoardNum  [nBoard]++;
+                        fBoardTimeM[nBoard] = tDiff/fBoardNum[nBoard] +
+                                          ((fBoardNum[nBoard]-1.)/fBoardNum[nBoard])*fBoardTimeM[nBoard];
+                        Double_t td2 = tDiff*tDiff;
+                        fBoardTimeS[nBoard] = td2/fBoardNum[nBoard] +
+                                          ((fBoardNum[nBoard]-1.)/fBoardNum[nBoard])*fBoardTimeS[nBoard];
+                        // DTC calibration
+                        fDtcNum  [iDTC]++;
+                        fDtcTimeM[iDTC] = tDiff/fDtcNum[iDTC] +
+                                          ((fDtcNum[iDTC]-1.)/fDtcNum[iDTC])*fDtcTimeM[iDTC];
+                        fDtcTimeS[iDTC] = td2/fDtcNum[iDTC] +
+                                          ((fDtcNum[iDTC]-1.)/fDtcNum[iDTC])*fDtcTimeS[iDTC];
+                        /*  Debugging code
+                        if(fDtcNum[iDTC] <200){
+                            //cout<<"GetMeans: iDTC: "<<iDTC<<", time = "<<time
+                            //<<", meanT = "<<meanT<<", TimeM = "<<fDtcTimeM[iDTC]
+                            //<<", TimeS = "<<fDtcTimeS[iDTC]
+                            //<<", Count = "<<fDtcNum  [iDTC]<<endl;
+                            printf("GetMeans: iDTC-%d, Tdiff = %.1f, Board = %d, Chann = %d, Count = %.1f\n",iDTC,time-meanT,nBoard,nChann,fDtcNum[iDTC]);
+                        }
+                        */
+                    }
                     //
                     // Get baseline for subtraction
                     Double_t mBase; Double_t sBase;
@@ -390,13 +465,19 @@ void::LaserConf::GetMeans()
     // Means and sigmas
     //
     for(Int_t ib=0; ib<fNboard; ib++){
+        if(fBoardNum[ib]>0.0){
+            Double_t T2 = fBoardTimeS[ib];
+            fBoardTimeS[ib] = TMath::Sqrt(T2-TMath::Power(fBoardTimeM[ib],2));
+            std::cout<<"Board: "<<ib<<", tDiff = "<<fBoardTimeM[ib]<<
+            ", tSigma = "<<fBoardTimeS[ib]<<", Count = "<<fBoardNum[ib]<<std::endl;
+        }
         for(Int_t ic=0; ic<fNchann; ic++){
             // No laser correction
             if(fBoardChToNum[ib][ic] > 0.0){
                 fBoardChToMean[ib][ic] /= fBoardChToNum[ib][ic];
                 Double_t x2 = fBoardChToSigma[ib][ic]/fBoardChToNum[ib][ic];
                 fBoardChToSigma [ib][ic] = TMath::Sqrt(x2-TMath::Power(fBoardChToMean[ib][ic],2));
-                cout<<"GetMeans::Board: "<<ib<<", ch: "<<ic<<", count = "<<fBoardChToNum[ib][ic]<<endl;
+                //cout<<"GetMeans::Board: "<<ib<<", ch: "<<ic<<", count = "<<fBoardChToNum[ib][ic]<<endl;
             }
             // with laser correction
             if(fBoardChToNumC[ib][ic] > 0.0){
@@ -406,6 +487,24 @@ void::LaserConf::GetMeans()
                 fBoardChToMeanC [ib][ic] *= fRefMean;
                 fBoardChToSigmaC[ib][ic] *= fRefMean;
             }
+        }
+    }
+    //
+    // Time differences
+    //
+    std::cout<<"***********************************************"<<std::endl;
+    std::cout<<"Time mean differences with respect to laser box"<<std::endl;
+    std::cout<<"***********************************************"<<std::endl;
+    for(Int_t idtc=0; idtc<fNdtc; idtc++){
+        //cout<<"GetMeans::DTC: "<<idtc<<", count = "<<fDtcNum[idtc]<<", Sum2 = "<<
+        //fDtcTimeS[idtc]<<endl;
+        if(fDtcNum[idtc] > 0.0){
+            //fDtcTimeM[idtc] /= fDtcNum  [idtc];
+            //Double_t T2 = fDtcTimeS[idtc]/fDtcNum  [idtc];
+            Double_t T2 = fDtcTimeS[idtc];
+            fDtcTimeS[idtc] = TMath::Sqrt(T2-TMath::Power(fDtcTimeM[idtc],2));
+            std::cout<<"DTC: "<<idtc+100<<", tDiff = "<<fDtcTimeM[idtc]<<
+            ", tSigma = "<<fDtcTimeS[idtc]<<", Count = "<<fDtcNum[idtc]<<std::endl;
         }
     }
 }
@@ -432,20 +531,20 @@ void LaserConf::PrintMeans()
     OutFile.open (ExName.Data(), std::ofstream::out);
     //
     // Header line
-    TString Header = "Board,Channel,Mean,Mean Corr., Sigma,Sigma Corr.,Count,Count Corr.,Bundle,Diode";
+    TString Header = "DTC,Board,Channel,Mean,Mean Corr., Sigma,Sigma Corr.,Count,Count Corr.,Bundle,Diode";
     OutFile<<Header<<std::endl;
     for(Int_t ib=0; ib<fNboard; ib++){             // Board loop
         for(Int_t ic=0; ic<fNchann; ic++){          // Channel loop
             if(fBoardChToBundle[ib][ic] >= 0){    // if channel exists in bundle
-                TString line = Form("%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%d",
-                                    ib,ic,fBoardChToMean[ib][ic],fBoardChToMeanC[ib][ic],
+                TString line = Form("%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%d",
+                                    fBoardToDTC[ib],ib,ic,fBoardChToMean[ib][ic],fBoardChToMeanC[ib][ic],
                                     fBoardChToSigma[ib][ic],fBoardChToSigmaC[ib][ic],
                                     fBoardChToNum[ib][ic],fBoardChToNumC[ib][ic],fBoardChToBundle[ib][ic]);
                 OutFile<<line<<std::endl;
             }else {
                 if(GetDiode(ib, ic) >= 0){
-                    TString lineD = Form("%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,,%d",
-                                    ib,ic,fBoardChToMean[ib][ic],fBoardChToMeanC[ib][ic],
+                    TString lineD = Form("%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,,%d",
+                                    fBoardToDTC[ib],ib,ic,fBoardChToMean[ib][ic],fBoardChToMeanC[ib][ic],
                                     fBoardChToSigma[ib][ic],fBoardChToSigmaC[ib][ic],
                                     fBoardChToNum[ib][ic],fBoardChToNumC[ib][ic],GetDiode(ib,ic));
                     OutFile<<lineD<<std::endl;
@@ -475,6 +574,41 @@ void LaserConf::PrintGenPlots()
     fh_nHitLevt->Draw("HIST");
     fC->cd(6);
     fh_nEvtPevt->Draw("HIST");
+    //
+    // Timing check plots
+    TCanvas *Ct1 = new TCanvas("Ct1","Timing checks (bad board)",100,100,900,900);
+    Ct1->Divide(2,2);
+    Ct1->cd(1); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B00t->Draw();
+    Ct1->cd(2); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B01t->Draw();
+    Ct1->cd(3); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B24t->Draw();
+    Ct1->cd(4); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B25t->Draw();
+    //
+    TCanvas *Ct2 = new TCanvas("Ct2","Timing checks (bad board)",200,200,1000,1000);
+    Ct2->Divide(2,2);
+    Ct2->cd(1); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B40t->Draw();
+    Ct2->cd(2); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B41t->Draw();
+    Ct2->cd(3); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B64t->Draw();
+    Ct2->cd(4); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B65t->Draw();
+    //
+    TCanvas *Ct3 = new TCanvas("Ct3","Timing checks (good board)",300,300,1100,1100);
+    Ct3->Divide(2,2);
+    Ct3->cd(1); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B03t->Draw();
+    Ct3->cd(2); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B04t->Draw();
+    Ct3->cd(3); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B05t->Draw();
+    Ct3->cd(4); gPad->SetLogy(1); gStyle->SetOptStat(111111);
+    fh_B06t->Draw();
+
 }
 //
 LaserConf::~LaserConf()
@@ -492,15 +626,27 @@ Int_t LaserConf::GetDiode(Int_t nBoard, Int_t nChann)
     return Diode;
 }
 //
+// Look for LYSO crystal channels
+Bool_t LaserConf::isCAPHRI(Int_t nBd, Int_t nCh)
+{
+    Bool_t Val =  (nBd ==  0 || nBd ==  1) && (nCh == 15);
+    Val  = Val || (nBd == 24 || nBd == 25) && (nCh == 18);
+    Val  = Val || (nBd == 40 || nBd == 41) && (nCh ==  3);
+    Val  = Val || (nBd == 64 || nBd == 65) && (nCh ==  1);
+    //
+    return Val;
+}
+//
 // Get mean of PIN diodes before the FW for calibration
 //
-Double_t LaserConf::GetPINref(Int_t Nhits, Double_t &meanD)
+Double_t LaserConf::GetPINref(Int_t Nhits, Double_t &meanD, Double_t &meanT)
 {
     //
     // Get mean of reference diodes first and count selected events in time
     fnSel = 0;
     Double_t NrD = 0;
     meanD = 0.0;
+    meanT = 0.0;
     for(Int_t k=0; k<Nhits; k++){
         Int_t nBoard  = fdata->GetBoardID(k);    // Get board
         Int_t nChann  = fdata->GetChanID(k);     // Get Channel
@@ -517,10 +663,14 @@ Double_t LaserConf::GetPINref(Int_t Nhits, Double_t &meanD)
             Double_t mBase; Double_t sBase;
             fdata->BaselineCalc(k, mBase, sBase);
             meanD += (Double_t) fdata->GetPeakval(k)-mBase;
+            meanT += (Double_t)tTot;
         }
         //if(NrD >= 2) break;
     }
-    if(NrD > 0) meanD = meanD/NrD;
+    if(NrD > 0){
+        meanD = meanD/NrD;
+        meanT = meanT/NrD;
+    }
     //
     return NrD;
 }
@@ -547,14 +697,15 @@ void LaserConf::FillPINhist()
             <<", Nsamp= "<<Nsamp<<std::endl;
         //
         Double_t meanD = 0.;    // Mean of diodes before FW
+        Double_t meanT = 0.;    // Mean time of diodes before FW
         Double_t NrD   = 0.;    // Nr. of found diodes before the FW
         TVectorD Peak(fNdiode); Peak.Zero();    // Store peak values
         TVectorD PeakB(fNdiode); PeakB.Zero();  // Store peak values (subtracted)
         // Select laser events
         if(Nhits > fMinHits){
             // Get laser reference correction
-            NrD = GetPINref(Nhits, meanD);
-            if(fnSel > fMinHits){       // Laser events in time window
+            NrD = GetPINref(Nhits, meanD, meanT);
+            if(fnSel > fMinHits && NrD>0){       // Laser events in time window and laser signal
                 //
                 // Main loop on hits
                 for(Int_t k=0; k<Nhits; k++){
@@ -584,9 +735,9 @@ void LaserConf::FillPINhist()
                         Int_t Length = fdata->GetNofsamples(k);      // Wave length
                         //
                         // Peak interpolation
-                        Double_t PkMin = (Double_t) fdata->GetADC(First + tMax-1);
-                        Double_t PkMax = (Double_t) fdata->GetADC(First + tMax+1);
-                        Double_t PkInt = 2.*TMath::ATan((Pk0-PkMin)/(Pk0-PkMax))/TMath::Pi();
+                        Double_t PkMin = (Double_t) fdata->GetADC(First + tMax-1)-BaseV1;
+                        Double_t PkMax = (Double_t) fdata->GetADC(First + tMax+1)-BaseV1;
+                        Double_t PkInt = 2.*TMath::ATan((Pk0-BaseV1-PkMin)/(Pk0-BaseV1-PkMax))/TMath::Pi();
                         fh_PkInt[iDiode]->Fill(PkInt);
                         //
                     }  // end if(iDiode) >= 0)
@@ -666,7 +817,7 @@ void LaserConf::PrintPINhist(Bool_t Prt)
         }
         gStyle->SetOptStat(111111);
         fCnv[i]->Divide(2,2);
-        fCnv[i]->cd(1);
+        fCnv[i]->cd(1); gPad->SetLogy(1);
         fh_base[i]->Draw();
         fCnv[i]->cd(2);
         fh_bRMS[i]->Draw();
@@ -702,6 +853,27 @@ void LaserConf::PrintPINhist(Bool_t Prt)
         Csph2->cd(i-7);
         fh_PkRatio[i]->Draw();
     }
+    //
+    // Get cumulatives of all peak interpolation plots
+    //
+    TFile *fCum = new TFile("./data/DiodeCumulatives.root","RECREATE");
+    TCanvas *Cum1 = new TCanvas("Cum1","First 4 cumulatives",400,400,1000,1000);
+    Cum1->Divide(2,2);
+    TCanvas *Cum2 = new TCanvas("Cum2","First 4 interpolation",500,500,1000,1000);
+    Cum2->Divide(2,2);
+    for(Int_t i=0; i<fNdiode; i++){
+        fh_PkCum[i] = fh_PkInt[i]->GetCumulative();
+        fh_PkCum[i]->Scale(1./fh_PkInt[i]->GetEntries());
+        fh_PkCum[i]->Write();
+        if(i<4){
+            Cum1->cd(i+1);
+            fh_PkCum[i]->Draw();
+            fh_PkCum[i]->SetDirectory(nullptr);
+            Cum2->cd(i+1); //gStyle->SetOptStat("111111");
+            fh_PkInt[i]->Draw();
+        }
+    }
+    fCum->Close();
     //
     // Print all canvases if Prt is set
     //
@@ -754,12 +926,13 @@ void LaserConf::FillBundHist()
             bMax_b  [ibn]  = 0.;
         }
         Double_t meanD = 0.;    // Mean of diodes before FW
+        Double_t meanT = 0.;    // Mean time of diodes before FW
         Double_t NrD   = 0.;    // Nr. of found diodes before the FW
         //
         if(Nhits>fMinHits){          // Select laser events
             //
             // Get mean of reference diodes first
-            NrD = GetPINref(Nhits, meanD);
+            NrD = GetPINref(Nhits, meanD, meanT);
             if(fnSel > fMinHits){           // Events in time window
             //
             // then deal with all bundles
@@ -767,10 +940,15 @@ void LaserConf::FillBundHist()
                     Int_t nBoard  = fdata->GetBoardID(k);    // Get board
                     Int_t nChann  = fdata->GetChanID(k);     // Get Channel
                     Int_t iBundle = fBoardChToBundle[nBoard][nChann];      // Get bundle
+                    Int_t time = fdata->GetTimetot(k);       // Get timetot
+                    Int_t iDTC    = fdata->GetDtcID(k)-100;  // Get Dtc Nr-100
+                    Double_t tDiff = (Double_t) (time-meanT)-fDtcTimeM[iDTC];
+                    Bool_t Selection = (iBundle>=0) && TMath::Abs(tDiff)<5.;// Select bundles and protect from cosmics
+                    Selection = Selection && (NrD>0);     // Require a laser calibration signal
                     //
                     // Process bundles
                     //
-                    if(iBundle >=0){
+                    if(Selection){
                         //
                         // Get baseline for subtraction
                         Double_t mBase; Double_t sBase;
@@ -779,7 +957,6 @@ void LaserConf::FillBundHist()
                         Double_t Pk0 = (Double_t) fdata->GetPeakval(k);
                         fhb_Fibreb [iBundle]->Fill(Pk0-mBase);
                         if(meanD> 0.)fhb_Fibrebc[iBundle]->Fill((Pk0-mBase)*fRefMean/meanD);
-
                         bNum[iBundle]++;
                         bMean   [iBundle] += Pk0;
                         bMean_b [iBundle] += Pk0-mBase;
@@ -797,23 +974,24 @@ void LaserConf::FillBundHist()
             } // end time window selection
             //cout<<"FillBundle: end loop on hits"<<endl;
             //
-            for(Int_t ibn=0; ibn<fNbundle; ibn++){
-                fhb_num  [ibn]->Fill(bNum  [ibn]);
-                fhb_Min  [ibn]->Fill(bMin  [ibn]);
-                fhb_Max  [ibn]->Fill(bMax  [ibn]);
-                fhb_Minb [ibn]->Fill(bMin_b[ibn]);
-                fhb_Maxb [ibn]->Fill(bMax_b[ibn]);
-                if(bNum[ibn]>0.){
-                    Double_t Mean = bMean_b[ibn]/bNum[ibn];
-                    if(NrD>0.){
+            if(NrD>0){
+                for(Int_t ibn=0; ibn<fNbundle; ibn++){
+                    if(bNum[ibn]>0.){
+                        fhb_num  [ibn]->Fill(bNum  [ibn]);
+                        fhb_Min  [ibn]->Fill(bMin  [ibn]);
+                        fhb_Max  [ibn]->Fill(bMax  [ibn]);
+                        fhb_Minb [ibn]->Fill(bMin_b[ibn]);
+                        fhb_Maxb [ibn]->Fill(bMax_b[ibn]);
+                        //
+                        Double_t Mean = bMean_b[ibn]/bNum[ibn];
                         Double_t Rti = Mean/meanD;
                         fh_MbRti[ibn]->Fill(Rti);
                         fhb_Meanbc[ibn]->Fill(bMean_bc[ibn]/bNum[ibn]);
+                        fhb_Mean  [ibn]->Fill(bMean   [ibn]/bNum[ibn]);
+                        fhb_Meanb [ibn]->Fill(bMean_b [ibn]/bNum[ibn]);
                     }
-                    fhb_Mean  [ibn]->Fill(bMean   [ibn]/bNum[ibn]);
-                    fhb_Meanb [ibn]->Fill(bMean_b [ibn]/bNum[ibn]);
                 }
-            }
+            } // End if on laser box signals
         } // End if on number of hits
     } // end main event loop
 }
