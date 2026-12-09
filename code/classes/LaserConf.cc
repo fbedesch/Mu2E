@@ -675,6 +675,42 @@ Double_t LaserConf::GetPINref(Int_t Nhits, Double_t &meanD, Double_t &meanT)
     return NrD;
 }
 //
+// Get mean of PIN diodes before the FW for calibration
+//
+Double_t LaserConf::GetFW_PINs(Int_t Nhits, Double_t &meanDbef, Double_t &meanDaft)
+{
+    //
+    // Get mean of diodes before and after the FW
+    Double_t NrDbef = 0;
+    Double_t NrDaft = 0;
+    meanDbef = 0.0;
+    meanDaft = 0.0;
+    for(Int_t k=0; k<Nhits; k++){
+        Int_t nBoard  = fdata->GetBoardID(k);    // Get board
+        Int_t nChann  = fdata->GetChanID(k);     // Get Channel
+        //
+        // Process PINs
+        //
+        Int_t iDiode = GetDiode(nBoard, nChann);      // Get pin diode
+        if(iDiode == 0 || iDiode == 1){                 // Before FW
+            NrDbef++;
+            Double_t mBase; Double_t sBase;
+            fdata->BaselineCalc(k, mBase, sBase);
+            meanDbef += (Double_t) fdata->GetPeakval(k)-mBase;
+        }
+        if(iDiode == 2 || iDiode == 3){                 // Before FW
+            NrDaft++;
+            Double_t mBase; Double_t sBase;
+            fdata->BaselineCalc(k, mBase, sBase);
+            meanDaft += (Double_t) fdata->GetPeakval(k)-mBase;
+        }
+    }
+    if(NrDbef > 0) meanDbef = meanDbef/NrDbef;
+    if(NrDaft > 0) meanDaft = meanDbef/NrDaft;
+    //
+    return TMath::Min(NrDbef, NrDaft);
+}
+//
 // Fill histograms
 //
 void LaserConf::FillPINhist()

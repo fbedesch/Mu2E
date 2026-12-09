@@ -129,6 +129,7 @@ public:
         Int_t GetDiode(Int_t nBoard, Int_t nChann);     // Return diode number from board and channel (-1 = fail)
         Bool_t isCAPHRI(Int_t nBoard, Int_t nChann);    // True if it's a LYSO crystal
         Double_t GetPINref(Int_t Nhits, Double_t &meanD, Double_t &meanT);  // Return #FW00-01 PIN and their average
+        Double_t GetFW_PINs(Int_t Nhits, Double_t &meanDb, Double_t &meanDa); // Return before and after FW averages
         //
         // Print mean and sigma of every channel
         void PrintMeans();

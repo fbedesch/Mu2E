@@ -1,0 +1,63 @@
+#include "classes/Mu2Edata.h"
+#include "classes/LaserConf.h"
+#include <TMath.h>
+#include <TGraph.h>
+#include <TH1.h>
+#include <TString.h>
+#include <TFile.h>
+#include <iostream>
+
+void SplitFW(TString fName)
+{
+    //
+    // View basic features of all photodiodes in the laser system
+    //
+    Int_t Opt = 1;  // Assume ART format
+    Mu2Edata *data = new Mu2Edata(fName, Opt);  // Access data file
+    //
+    // Start Laser processing
+    LaserConf LC(data);
+    //
+    Double_t Transm = -1;   // Starting transmittance
+    Double_t minDiff = 0.05;
+    Int_t FWnum = 0;
+    Double_t nEv = 0;;
+    TString fname;
+    TFile *fSplit = nullptr;
+    //
+    // Main event loop
+    //
+    TTree *tree = data->GetTree();
+    Long64_t nentries = (Int_t) tree->GetEntries();
+    std::cout<<"SplitFW: Nentries= "<<nentries<<std::endl;
+    for (Long64_t i = 0; i <nentries; ++i) {
+        tree->GetEntry(i);    // Load new entry
+        Int_t Nhits = data->GetNhits();
+        if(Nhits > LC.fMinHits){            // Select laser events
+            Double_t meanDbef =0.0;
+            Double_t meanDaft =0.0;
+            Int_t NfwD = LC.GetFW_PINs(Nhits, meanDbef, meanDaft);
+            if(NfwD>2){                 // Request all filter wheel data
+                Double_t evTr = meanDaft/meanDbef;
+                if(Transm < 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
+                    std::cout<<"Finished file "<<fname<<", order = "<<FWnum<<", transmission = "<<Transm<<std::endl;
+                    Transm = evTr;
+                    if(Transm > 0 ){
+                        fSplit->Close();
+                        delete fSplit;
+                    }
+                    fname = Form("SplitFW_%d",FWnum);
+                    FWnum++;
+                    fSplit = new TFile(fname,"RECREATE");
+                    nEv = 1.0;
+                }
+                else{
+                    Transm = evTr/(nEv+1.)+(nEv/(nEv+1.))*Transm;
+                    nEv++;
+                }
+            }
+        } // end if on Nhits
+    } // end loop on entries
+    //
+
+}
