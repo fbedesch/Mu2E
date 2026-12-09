@@ -14,7 +14,7 @@ LaserConf::LaserConf()
     InitConf();
 }
 //
-LaserConf::LaserConf(Mu2Edata *data)
+LaserConf::LaserConf(Mu2Edata *data, Int_t Opt)
 {
     //
     fdata = data;
@@ -37,7 +37,7 @@ LaserConf::LaserConf(Mu2Edata *data)
     BookGenPlots();
     //
     // Get mean&sigma of each fiber/diode
-    GetMeans();
+    if(Opt == 1) GetMeans();
 }
 void LaserConf::InitConf()
 {

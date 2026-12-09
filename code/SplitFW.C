@@ -16,9 +16,10 @@ void SplitFW(TString fName)
     Mu2Edata *data = new Mu2Edata(fName, Opt);  // Access data file
     //
     // Start Laser processing
-    LaserConf LC(data);
+    Int_t OptLC = 0;
+    LaserConf LC(data, OptLC);  // Disable means
     //
-    Double_t Transm = -1;   // Starting transmittance
+    Double_t Transm = -1.;   // Starting transmittance
     Double_t minDiff = 0.05;
     Int_t FWnum = 0;
     Double_t nEv = 0;;
@@ -37,12 +38,12 @@ void SplitFW(TString fName)
             Double_t meanDbef =0.0;
             Double_t meanDaft =0.0;
             Int_t NfwD = LC.GetFW_PINs(Nhits, meanDbef, meanDaft);
-            if(NfwD>2){                 // Request all filter wheel data
+            if(NfwD == 2){                 // Request all filter wheel data
                 Double_t evTr = meanDaft/meanDbef;
-                if(Transm < 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
-                    std::cout<<"Finished file "<<fname<<", order = "<<FWnum<<", transmission = "<<Transm<<std::endl;
+                if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
                     Transm = evTr;
-                    if(Transm > 0 ){
+                    if(nEv > 0 ){
+                        std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
                         fSplit->Close();
                         delete fSplit;
                     }
@@ -58,6 +59,9 @@ void SplitFW(TString fName)
             }
         } // end if on Nhits
     } // end loop on entries
+    //
+    std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
+    fSplit->Close();
     //
 
 }

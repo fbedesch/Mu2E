@@ -107,7 +107,7 @@ public:
         //
         // Constructors
         LaserConf();    // Just load configuration
-        LaserConf(Mu2Edata *data);  // Prepare also histograms
+        LaserConf(Mu2Edata *data, Int_t Opt = 1);  // Prepare also histograms
         void InitConf();
         // Destructor
         ~LaserConf();
