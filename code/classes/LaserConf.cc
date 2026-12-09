@@ -706,7 +706,7 @@ Double_t LaserConf::GetFW_PINs(Int_t Nhits, Double_t &meanDbef, Double_t &meanDa
         }
     }
     if(NrDbef > 0) meanDbef = meanDbef/NrDbef;
-    if(NrDaft > 0) meanDaft = meanDbef/NrDaft;
+    if(NrDaft > 0) meanDaft = meanDaft/NrDaft;
     //
     return TMath::Min(NrDbef, NrDaft);
 }
