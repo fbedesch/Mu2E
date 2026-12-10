@@ -127,10 +127,13 @@ public:
         TString GetSphere(Int_t nD){ return fSphere[nD]; };     // Sphere
         TString GetTopBot(Int_t nD){ return fTopBot[nD]; };     // PIN selection
         TString GetDescr (Int_t nD){ return fDescr [nD]; };     // Channel description
+        //
+        // Some utilities
         Int_t GetDiode(Int_t nBoard, Int_t nChann);     // Return diode number from board and channel (-1 = fail)
         Bool_t isCAPHRI(Int_t nBoard, Int_t nChann);    // True if it's a LYSO crystal
         Double_t GetPINref(Int_t Nhits, Double_t &meanD, Double_t &meanT);  // Return #FW00-01 PIN and their average
-        Double_t GetFW_PINs(Int_t Nhits, Double_t &meanDb, Double_t &meanDa); // Return before and after FW averages
+        Double_t GetFW_PINs(Int_t Nhits, Double_t &meanDb, Double_t &meanDa); // Return before and after FW average
+        //
         //
         // Print mean and sigma of every channel
         void PrintMeans();
@@ -164,7 +167,7 @@ public:
         TH1D *fh_B64t;          // Board 64 timing distr.
         TH1D *fh_B65t;          // Board 65 timing distr.
         //
-        void SetMinHits(Int_t nh){ fMinHits = nh; return;};
+        void SetMinHits(Int_t nh){ fMinHits = nh; };
         //
         void BookGenPlots();          // Book general histograms
         void PrintGenPlots();

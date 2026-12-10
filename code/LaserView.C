@@ -1,7 +1,7 @@
 
 #include "classes/LaserConf.h"
 
-void LaserView(TString fName, Bool_t Prt = kFALSE)
+void LaserView(TString fName, Int_t MinHits = 2650, Bool_t Prt = kFALSE)
 {
     //
     // View basic features of all photodiodes in the laser system
@@ -11,6 +11,7 @@ void LaserView(TString fName, Bool_t Prt = kFALSE)
     //
     // Start Laser processing
     LaserConf LC(data);
+    LC.SetMinHits(MinHits);
     //
     LC.FillPINhist();
     std::cout<<"LaserView: Histograms filled"<<std::endl;
