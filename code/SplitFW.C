@@ -24,7 +24,7 @@ void SplitFW(TString fName)
     TString fname;
     TFile *fSplit = nullptr;
     Int_t FWnum = 0;            // First file
-    fname = Form("SplitFW_%d",FWnum);
+    fname = Form("SplitFW_%d.root",FWnum);
     fSplit = new TFile(fname,"RECREATE");
 
     Double_t nEv = 0;
@@ -33,11 +33,14 @@ void SplitFW(TString fName)
     // Main event loop
     //
     TTree *tree = data->GetTree();
+    TTree *oTree = tree->CloneTree(0);
+    //
     Long64_t nentries = (Int_t) tree->GetEntries();
     std::cout<<"SplitFW: Nentries= "<<nentries<<std::endl;
     for (Long64_t i = 0; i <nentries; ++i) {
         tree->GetEntry(i);    // Load new entry
         Int_t Nhits = data->GetNhits();
+        if(i%1000 == 0)std::cout<<"SplitFW: processing event "<<i<<std::endl;
         if(Nhits > LC.fMinHits){            // Select laser events
             Double_t meanDbef =0.0;
             Double_t meanDaft =0.0;
@@ -47,16 +50,21 @@ void SplitFW(TString fName)
                 if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
                     if(nEv > minEv){
                         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
+                        oTree->Write();
+                        oTree->Delete();
                         fSplit->Close();
                         delete fSplit;
                         FWnum++;
-                        fname = Form("SplitFW_%d",FWnum);
+                        fname  = Form("SplitFW_%d.root",FWnum);
                         fSplit = new TFile(fname,"RECREATE");
+                        oTree  = tree->CloneTree(0);
                     }
                     Transm = evTr;
+                    oTree->Fill();
                     nEv = 1.0;
                 } else {
                     Transm = evTr/(nEv+1.)+(nEv/(nEv+1.))*Transm;
+                    oTree->Fill();
                     nEv++;
                 }
             }

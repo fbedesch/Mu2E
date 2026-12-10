@@ -2,6 +2,8 @@
 #include <TStyle.h>
 #include <TAxis.h>
 #include <TF1.h>
+#include <TH1.h>
+#include <TH2.h>
 #include <TFitResult.h>
 #include <TObjArray.h>
 #include <TObjString.h>
@@ -133,6 +135,11 @@ void LaserConf::BookPINplots()
     fh_PkCum[3] = new TH1D("fh_PkCum_3","Peak interp. cumulative FW11",100, 0.,1.);
     fh_PkRti[3]   = new TH1D("fh_PkRti_3","Peak over <FW laser>",400,0.,2.);
     fh_PkCor[3]   = new TH1D("fh_PkCor_3","Peak value FW11 (corrected)",210,0.,2100.);
+    //
+    // Time correlation check on FW10 and FW11
+    //
+    fh2_FW10 = new TH2D("fh2_FW10","FW10 vs event number",100, 0.0, 1.0, 120, 0.0, 2400.);
+    fh2_FW11 = new TH2D("fh2_FW11","FW11 vs event number",100, 0.0, 1.0, 120, 0.0, 2400.);
     //
     // Setup on detector histograms and canvases for on detector PIN diodes
     //
@@ -801,7 +808,11 @@ void LaserConf::FillPINhist()
                 iSphere++;
             }
         }
-        //std::cout<<"End event "<<i<<std::endl;
+        // Fill time plots
+        if(meanD>0.){
+            fh2_FW10->Fill((Double_t)i/(Double_t) nentries, PeakB(2)*fRefMean/meanD);
+            fh2_FW11->Fill((Double_t)i/(Double_t) nentries, PeakB(3)*fRefMean/meanD);
+        }
     } // end event loop
     //std::cout<<"End event loop"<<std::endl;
 }
@@ -909,6 +920,16 @@ void LaserConf::PrintPINhist(Bool_t Prt)
             fh_PkInt[i]->Draw();
         }
     }
+    //
+    // Show time dependent plots
+    //
+    TCanvas *C2 = new TCanvas("C2","FW10/11 time evolution",500,500,500,1000);
+    C2->Divide(1,2);
+    C2->cd(1);
+    fh2_FW10->Draw("COLZ");
+    C2->cd(2);
+    fh2_FW11->Draw("COLZ");
+    //
     fCum->Close();
     //
     // Print all canvases if Prt is set

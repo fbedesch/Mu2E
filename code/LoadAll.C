@@ -17,4 +17,5 @@ gROOT->ProcessLine(".L code/BundleView.C+");
 gROOT->ProcessLine(".L code/MakeTemp.C+");
 gROOT->ProcessLine(".L code/MakeDiodeTemp.C+");
 gROOT->ProcessLine(".L code/DiodeFit.C+");
+gROOT->ProcessLine(".L code/SplitFW.C+");
 }

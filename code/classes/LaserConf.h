@@ -9,6 +9,7 @@
 #include <TVectorD.h>
 #include <TCanvas.h>
 #include <TH1.h>
+#include <TH2.h>
 //
 // STD
 #include <iostream>
@@ -180,6 +181,10 @@ public:
         TH1  *fh_PkCum[fNdiode];// Cumulative of the above
         TH1D *fh_PkRti[fNdiode];// Ratio of Peak value and mean of FW00/FW01
         TH1D *fh_PkCor[fNdiode];// Laser corrected peak distribution
+        //
+        TH2D *fh2_FW10;         // Time evolution
+        TH2D *fh2_FW11;         // Time evolution
+        //
         void BookPINplots();          // Book PIN/diode histograms
         void FillPINhist();           // Fill histograms (Opt = 0 binary files, 1 for ART)
         void PrintPINhist(Bool_t Prt = kFALSE);          // Display histograms
