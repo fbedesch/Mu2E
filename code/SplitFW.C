@@ -21,10 +21,14 @@ void SplitFW(TString fName)
     //
     Double_t Transm = -1.;   // Starting transmittance
     Double_t minDiff = 0.05;
-    Int_t FWnum = 0;
-    Double_t nEv = 0;;
     TString fname;
     TFile *fSplit = nullptr;
+    Int_t FWnum = 0;            // First file
+    fname = Form("SplitFW_%d",FWnum);
+    fSplit = new TFile(fname,"RECREATE");
+
+    Double_t nEv = 0;
+    Int_t minEv = 1000;     // minimum number of events per point
     //
     // Main event loop
     //
@@ -41,15 +45,15 @@ void SplitFW(TString fName)
             if(NfwD == 2){                 // Request all filter wheel data
                 Double_t evTr = meanDaft/meanDbef;
                 if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
-                    if(nEv > 0 ){
+                    if(nEv > minEv){
                         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
                         fSplit->Close();
                         delete fSplit;
+                        FWnum++;
+                        fname = Form("SplitFW_%d",FWnum);
+                        fSplit = new TFile(fname,"RECREATE");
                     }
                     Transm = evTr;
-                    fname = Form("SplitFW_%d",FWnum);
-                    FWnum++;
-                    fSplit = new TFile(fname,"RECREATE");
                     nEv = 1.0;
                 } else {
                     Transm = evTr/(nEv+1.)+(nEv/(nEv+1.))*Transm;
@@ -59,8 +63,10 @@ void SplitFW(TString fName)
         } // end if on Nhits
     } // end loop on entries
     //
-    std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
-    fSplit->Close();
+    if(nEv > minEv){
+        std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
+        fSplit->Close();
+    }
     //
 
 }
