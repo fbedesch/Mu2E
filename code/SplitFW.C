@@ -41,18 +41,17 @@ void SplitFW(TString fName)
             if(NfwD == 2){                 // Request all filter wheel data
                 Double_t evTr = meanDaft/meanDbef;
                 if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
-                    Transm = evTr;
                     if(nEv > 0 ){
                         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
                         fSplit->Close();
                         delete fSplit;
                     }
+                    Transm = evTr;
                     fname = Form("SplitFW_%d",FWnum);
                     FWnum++;
                     fSplit = new TFile(fname,"RECREATE");
                     nEv = 1.0;
-                }
-                else{
+                } else {
                     Transm = evTr/(nEv+1.)+(nEv/(nEv+1.))*Transm;
                     nEv++;
                 }

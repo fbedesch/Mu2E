@@ -692,13 +692,13 @@ Double_t LaserConf::GetFW_PINs(Int_t Nhits, Double_t &meanDbef, Double_t &meanDa
         // Process PINs
         //
         Int_t iDiode = GetDiode(nBoard, nChann);      // Get pin diode
-        if(iDiode == 0 || iDiode == 1){                 // Before FW
+        if(iDiode == 0 || iDiode == 1){               // Before FW
             NrDbef++;
             Double_t mBase; Double_t sBase;
             fdata->BaselineCalc(k, mBase, sBase);
             meanDbef += (Double_t) fdata->GetPeakval(k)-mBase;
         }
-        if(iDiode == 2 || iDiode == 3){                 // Before FW
+        if(iDiode == 2 || iDiode == 3){                 // After FW
             NrDaft++;
             Double_t mBase; Double_t sBase;
             fdata->BaselineCalc(k, mBase, sBase);
@@ -707,6 +707,8 @@ Double_t LaserConf::GetFW_PINs(Int_t Nhits, Double_t &meanDbef, Double_t &meanDa
     }
     if(NrDbef > 0) meanDbef = meanDbef/NrDbef;
     if(NrDaft > 0) meanDaft = meanDaft/NrDaft;
+    cout<<"GetFW: meanDbef = "<<meanDbef<<", NrDbef = "<<NrDbef
+    <<", meanDaft = "<<meanDaft<<", NrDaft = "<<NrDbef<<endl;
     //
     return TMath::Min(NrDbef, NrDaft);
 }
