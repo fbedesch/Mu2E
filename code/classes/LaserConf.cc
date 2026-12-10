@@ -707,8 +707,6 @@ Double_t LaserConf::GetFW_PINs(Int_t Nhits, Double_t &meanDbef, Double_t &meanDa
     }
     if(NrDbef > 0) meanDbef = meanDbef/NrDbef;
     if(NrDaft > 0) meanDaft = meanDaft/NrDaft;
-    cout<<"GetFW: meanDbef = "<<meanDbef<<", NrDbef = "<<NrDbef
-    <<", meanDaft = "<<meanDaft<<", NrDaft = "<<NrDbef<<endl;
     //
     return TMath::Min(NrDbef, NrDaft);
 }
