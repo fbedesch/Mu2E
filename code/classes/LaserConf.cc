@@ -138,8 +138,10 @@ void LaserConf::BookPINplots()
     //
     // Time correlation check on FW10 and FW11
     //
-    fh2_FW10 = new TH2D("fh2_FW10","FW10 vs event number",100, 0.0, 1.0, 120, 0.0, 2400.);
-    fh2_FW11 = new TH2D("fh2_FW11","FW11 vs event number",100, 0.0, 1.0, 120, 0.0, 2400.);
+    fh2_FW10c = new TH2D("fh2_FW10c","FW10 vs event number (corrected)",100, 0.0, 1.0, 100, 0.0, 2000.);
+    fh2_FW11c = new TH2D("fh2_FW11c","FW11 vs event number (corrected)",100, 0.0, 1.0, 100, 0.0, 2000.);
+    fh2_FW10r = new TH2D("fh2_FW10","FW10 vs event number (raw)",50, 0.0, 1.0, 100, 0.0, 2000.);
+    fh2_FW11r = new TH2D("fh2_FW11","FW11 vs event number (raw)",50, 0.0, 1.0, 100, 0.0, 2000.);
     //
     // Setup on detector histograms and canvases for on detector PIN diodes
     //
@@ -809,9 +811,11 @@ void LaserConf::FillPINhist()
             }
         }
         // Fill time plots
+        fh2_FW10r->Fill((Double_t)i/(Double_t) nentries, PeakB(2));
+        fh2_FW11r->Fill((Double_t)i/(Double_t) nentries, PeakB(3));
         if(meanD>0.){
-            fh2_FW10->Fill((Double_t)i/(Double_t) nentries, PeakB(2)*fRefMean/meanD);
-            fh2_FW11->Fill((Double_t)i/(Double_t) nentries, PeakB(3)*fRefMean/meanD);
+            fh2_FW10c->Fill((Double_t)i/(Double_t) nentries, PeakB(2)*fRefMean/meanD);
+            fh2_FW11c->Fill((Double_t)i/(Double_t) nentries, PeakB(3)*fRefMean/meanD);
         }
     } // end event loop
     //std::cout<<"End event loop"<<std::endl;
@@ -923,12 +927,16 @@ void LaserConf::PrintPINhist(Bool_t Prt)
     //
     // Show time dependent plots
     //
-    TCanvas *C2 = new TCanvas("C2","FW10/11 time evolution",500,500,500,1000);
-    C2->Divide(1,2);
+    TCanvas *C2 = new TCanvas("C2","FW10/11 time evolution",500,500,1000,1000);
+    C2->Divide(2,2);
     C2->cd(1);
-    fh2_FW10->Draw("COLZ");
+    fh2_FW10r->Draw("COLZ");
     C2->cd(2);
-    fh2_FW11->Draw("COLZ");
+    fh2_FW11r->Draw("COLZ");
+    C2->cd(3);
+    fh2_FW10c->Draw("COLZ");
+    C2->cd(4);
+    fh2_FW11c->Draw("COLZ");
     //
     fCum->Close();
     //

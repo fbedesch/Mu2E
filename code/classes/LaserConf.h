@@ -182,8 +182,10 @@ public:
         TH1D *fh_PkRti[fNdiode];// Ratio of Peak value and mean of FW00/FW01
         TH1D *fh_PkCor[fNdiode];// Laser corrected peak distribution
         //
-        TH2D *fh2_FW10;         // Time evolution
-        TH2D *fh2_FW11;         // Time evolution
+        TH2D *fh2_FW10c;         // Time evolution corrected
+        TH2D *fh2_FW11c;         // Time evolution corrected
+        TH2D *fh2_FW10r;         // Time evolution raw
+        TH2D *fh2_FW11r;         // Time evolution raw
         //
         void BookPINplots();          // Book PIN/diode histograms
         void FillPINhist();           // Fill histograms (Opt = 0 binary files, 1 for ART)
