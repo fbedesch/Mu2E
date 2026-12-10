@@ -18,9 +18,12 @@ void SplitFW(TString fName)
     // Start Laser processing
     Int_t OptLC = 0;
     LaserConf LC(data, OptLC);  // Disable means
+    Int_t MinHits = 1500;
+    LC.SetMinHits(MinHits);
     //
-    Double_t Transm = -1.;   // Starting transmittance
-    Double_t minDiff = 0.05;
+    Double_t Transm = 0.0;   // Starting transmittance
+    Double_t TransmW = 0.0;   // Starting transmittance
+    Double_t minDiff = 0.02;
     TString fname;
     TFile *fSplit = nullptr;
     Int_t FWnum = 0;            // First file
@@ -47,6 +50,7 @@ void SplitFW(TString fName)
             Int_t NfwD = LC.GetFW_PINs(Nhits, meanDbef, meanDaft);
             if(NfwD == 2){                 // Request all filter wheel data
                 Double_t evTr = meanDaft/meanDbef;
+                Double_t evTr2 = evTr*evTr;
                 if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
                     if(nEv > minEv){
                         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
