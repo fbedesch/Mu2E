@@ -38,7 +38,7 @@ void SplitFW(TString fName)
     // Main event loop
     //
     TTree *tree = data->GetTree();
-    std::vector<TTree *>oTrees(15);
+    std::vector<TTree *>oTrees(20);
     oTrees[0] = tree->CloneTree(0);
     //
     Long64_t nentries = (Int_t) tree->GetEntries();
