@@ -23,20 +23,23 @@ void SplitFW(TString fName)
     //
     Double_t Transm = 0.0;   // Starting transmittance
     Double_t TransmW = 0.0;   // Starting transmittance
-    Double_t minDiff = 0.02;
+    Double_t minDiff = 0.04;
     TString fname;
     TFile *fSplit = nullptr;
     Int_t FWnum = 0;            // First file
     fname = Form("SplitFW_%d.root",FWnum);
     fSplit = new TFile(fname,"RECREATE");
-
+    TDirectory *calo = fSplit->mkdir("caloAnalyzer");
+    calo->cd();
+    //
     Double_t nEv = 0;
-    Int_t minEv = 1000;     // minimum number of events per point
+    Int_t minEv = 300;     // minimum number of events per point
     //
     // Main event loop
     //
     TTree *tree = data->GetTree();
-    TTree *oTree = tree->CloneTree(0);
+    std::vector<TTree *>oTrees(15);
+    oTrees[0] = tree->CloneTree(0);
     //
     Long64_t nentries = (Int_t) tree->GetEntries();
     std::cout<<"SplitFW: Nentries= "<<nentries<<std::endl;
@@ -54,21 +57,22 @@ void SplitFW(TString fName)
                 if(nEv == 0 || TMath::Abs(Transm-evTr) > minDiff ){   // Found transition
                     if(nEv > minEv){
                         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
-                        oTree->Write();
-                        oTree->Delete();
+                        oTrees[FWnum]->Write();
                         fSplit->Close();
                         delete fSplit;
                         FWnum++;
                         fname  = Form("SplitFW_%d.root",FWnum);
                         fSplit = new TFile(fname,"RECREATE");
-                        oTree  = tree->CloneTree(0);
+                        calo = fSplit->mkdir("caloAnalyzer");
+                        calo->cd();
+                        oTrees[FWnum] = tree->CloneTree(0);
                     }
                     Transm = evTr;
-                    oTree->Fill();
+                    oTrees[FWnum]->Fill();
                     nEv = 1.0;
                 } else {
                     Transm = evTr/(nEv+1.)+(nEv/(nEv+1.))*Transm;
-                    oTree->Fill();
+                    oTrees[FWnum]->Fill();
                     nEv++;
                 }
             }
@@ -77,6 +81,7 @@ void SplitFW(TString fName)
     //
     if(nEv > minEv){
         std::cout<<"Finished file "<<fname<<", #EVENTS "<<nEv<<", transmission = "<<Transm<<std::endl;
+        oTrees[FWnum]->Write();
         fSplit->Close();
     }
     //
